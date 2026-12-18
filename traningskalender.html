@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Träningskalender</title>
+  <style>
+    body {
+      font: 16px -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      margin: 0;
+      background: #f3f6fa;
+      color: #203247;
+    }
+
+    main {
+      max-width: 600px;
+      margin: auto;
+      padding: 16px;
+    }
+
+    h1 {
+      font-size: 24px;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid #b7c9d8;
+      border-radius: 9px;
+      padding: 10px;
+      background: white;
+      color: #203247;
+      min-height: 44px;
+    }
+
+    .nav, .actions, .summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      margin: 14px 0;
+    }
+
+    .grid button {
+      padding: 5px 0;
+      min-width: 0;
+    }
+
+    .grid .sel {
+      background: #146b9a;
+      color: white;
+    }
+
+    .grid .marked {
+      border-bottom: 4px solid #169b62;
+    }
+
+    .weekday {
+      text-align: center;
+      font-size: 12px;
+      color: #596b7d;
+    }
+
+    .card {
+      background: white;
+      border: 1px solid #d6e0e9;
+      border-radius: 12px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+
+    .item {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 11px 0;
+      border-top: 1px solid #e0e7ee;
+    }
+
+    .item input {
+      width: 23px;
+      height: 23px;
+      accent-color: #16835d;
+    }
+
+    .done {
+      text-decoration: line-through;
+      color: #738292;
+    }
+
+    .actions {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .primary {
+      background: #146b9a;
+      color: white;
+    }
+
+    .edit {
+      background: #e7f1f8;
+      padding: 14px;
+      border-radius: 12px;
+    }
+
+    .edit label {
+      display: block;
+      margin: 12px 0;
+    }
+
+    .edit input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px;
+      border: 1px solid #9cb2c4;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    .bar {
+      height: 10px;
+      background: #e0e7ee;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      background: #20a16a;
+    }
+
+    .muted {
+      font-size: 13px;
+      color: #5e7080;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body {
+        background: #17212e;
+        color: #e8eff7;
+      }
+
+      .card, button {
+        background: #243448;
+        color: #e8eff7;
+        border-color: #536478;
+      }
+
+      .edit {
+        background: #293e50;
+      }
+
+      .edit input {
+        background: #1e2b39;
+        color: white;
+      }
+
+      .item {
+        border-color: #47586b;
+      }
+
+      .muted, .weekday {
+        color: #b4c3d0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Träningskalender</h1>
+
+    <div class="nav">
+      <button id="prev" type="button" aria-label="Föregående månad">‹</button>
+      <strong id="month"></strong>
+      <button id="next" type="button" aria-label="Nästa månad">›</button>
+    </div>
+
+    <div class="grid" id="calendar"></div>
+
+    <div class="actions">
+      <button id="today" type="button">Idag</button>
+      <button id="editbtn" type="button">✎ Redigera från vald dag</button>
+    </div>
+
+    <section class="edit" id="editor" hidden>
+      <strong id="editdate"></strong>
+      <p class="muted">Ändringen gäller vald dag och framåt tills en senare ändring tar vid.</p>
+      <div id="fields"></div>
+      <div class="actions">
+        <button class="primary" id="save" type="button">Spara</button>
+        <button id="cancel" type="button">Avbryt</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="summary">
+        <strong id="date"></strong>
+        <strong id="count"></strong>
+      </div>
+      <div class="bar" style="margin-top:12px">
+        <div class="fill" id="fill"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <label for="knee"><strong>Status knä (en per dag)</strong></label>
+      <select id="knee" style="display:block;width:100%;margin-top:10px;padding:12px;border-radius:9px;font:inherit">
+        <option value="">Ej angiven</option>
+        <option value="1">1 – Mycket bra</option>
+        <option value="2">2 – Bra</option>
+        <option value="3">3 – Medel</option>
+        <option value="4">4 – Dåligt</option>
+        <option value="5">5 – Mycket dåligt</option>
+      </select>
+    </section>
+
+    <div id="sessions"></div>
+
+    <p class="muted" id="status" aria-live="polite">
+      Uppgifterna sparas på denna enhet i Safari. Rensa inte webbplatsdata om du vill behålla dem.
+    </p>
+
+    <button id="export" type="button">Exportera säkerhetskopia</button>
+
+    <label class="muted" style="display:block;margin-top:12px">
+      Återställ säkerhetskopia 
+      <input id="import" type="file" accept="application/json,.json">
+    </label>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var $ = function (id) {
+        return document.getElementById(id);
+      };
+
+      var defaults = [
+        'Balansplatta x3',
+        'Knäböj med hummisnodd x3',
+        'Övning 3',
+        'Övning 4'
+      ];
+      var periods = ['Förmiddag', 'Lunch', 'Middag'];
+      var storage = 'traningskalender-iphone-v1';
+      var data = { changes: {}, checks: {}, knee: {} };
+      var selected = new Date();
+      var view;
+
+      selected.setHours(12, 0, 0, 0);
+      view = new Date(selected.getFullYear(), selected.getMonth(), 1);
+
+      try {
+        var stored = JSON.parse(localStorage.getItem(storage) || 'null');
+        if (stored && stored.changes && stored.checks) {
+          data = stored;
+        }
+        if (!data.knee) {
+          data.knee = {};
+        }
+      } catch (e) {}
+
+      function key(d) {
+        return [
+          d.getFullYear(),
+          ('0' + (d.getMonth() + 1)).slice(-2),
+          ('0' + d.getDate()).slice(-2)
+        ].join('-');
+      }
+
+      function fmt(d) {
+        return d.toLocaleDateString('sv-SE', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        });
+      }
+
+      function namesAt(k) {
+        var n = defaults;
+        var dates = Object.keys(data.changes).sort();
+        dates.forEach(function (d) {
+          if (d <= k && Array.isArray(data.changes[d]) && data.changes[d].length === 4) {
+            n = data.changes[d];
+          }
+        });
+        return n;
+      }
+
+      function persist() {
+        try {
+          localStorage.setItem(storage, JSON.stringify(data));
+        } catch (e) {
+          $('status').textContent = 'Lagring misslyckades. Exportera en säkerhetskopia.';
+        }
+      }
+
+      function render() {
+        var y = view.getFullYear();
+        var m = view.getMonth();
+        var cal = $('calendar');
+
+        $('month').textContent = view.toLocaleDateString('sv-SE', {
+          month: 'long',
+          year: 'numeric'
+        });
+        cal.replaceChildren();
+
+        ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön'].forEach(function (t) {
+          var s = document.createElement('span');
+          s.className = 'weekday';
+          s.textContent = t;
+          cal.appendChild(s);
+        });
+
+        var offset = (new Date(y, m, 1).getDay() + 6) % 7;
+        for (var i = 0; i < offset; i++) {
+          cal.appendChild(document.createElement('span'));
+        }
+
+        var daysInMonth = new Date(y, m + 1, 0).getDate();
+        for (var day = 1; day <= daysInMonth; day++) {
+          (function (d) {
+            var date = new Date(y, m, d, 12);
+            var k = key(date);
+            var b = document.createElement('button');
+
+            b.type = 'button';
+            b.textContent = d;
+            b.className = (k === key(selected) ? 'sel ' : '') + ((data.checks[k] || []).some(Boolean) ? 'marked' : '');
+            b.setAttribute('aria-label', fmt(date));
+            b.setAttribute('aria-pressed', String(k === key(selected)));
+
+            b.addEventListener('click', function () {
+              selected = date;
+              $('editor').hidden = true;
+              render();
+            });
+
+            cal.appendChild(b);
+          })(day);
+        }
+
+        var k = key(selected);
+        var checks = data.checks[k] || Array(12).fill(false);
+        var names = namesAt(k);
+        var done = checks.filter(Boolean).length;
+
+        $('knee').value = data.knee[k] || '';
+        $('date').textContent = fmt(selected);
+        $('count').textContent = done + ' / 12';
+        $('fill').style.width = (done / 12 * 100) + '%';
+        $('sessions').replaceChildren();
+
+        periods.forEach(function (period, p) {
+          var card = document.createElement('section');
+          card.className = 'card';
+
+          var h = document.createElement('strong');
+          h.textContent = period;
+          card.appendChild(h);
+
+          names.forEach(function (name, i) {
+            var index = p * 4 + i;
+            var label = document.createElement('label');
+            var cb = document.createElement('input');
+            var span = document.createElement('span');
+
+            label.className = 'item';
+            cb.type = 'checkbox';
+            cb.checked = !!checks[index];
+            span.textContent = name;
+
+            if (cb.checked) {
+              span.className = 'done';
+            }
+
+            cb.addEventListener('change', function () {
+              var arr = (data.checks[k] || Array(12).fill(false)).slice();
+              arr[index] = cb.checked;
+              data.checks[k] = arr;
+              persist();
+              render();
+            });
+
+            label.appendChild(cb);
+            label.appendChild(span);
+            card.appendChild(label);
+          });
+
+          $('sessions').appendChild(card);
+        });
+      }
+
+      $('prev').addEventListener('click', function () {
+        view = new Date(view.getFullYear(), view.getMonth() - 1, 1);
+        render();
+      });
+
+      $('next').addEventListener('click', function () {
+        view = new Date(view.getFullYear(), view.getMonth() + 1, 1);
+        render();
+      });
+
+      $('today').addEventListener('click', function () {
+        selected = new Date();
+        selected.setHours(12, 0, 0, 0);
+        view = new Date(selected.getFullYear(), selected.getMonth(), 1);
+        $('editor').hidden = true;
+        render();
+      });
+
+      $('editbtn').addEventListener('click', function () {
+        $('editdate').textContent = 'Redigera från ' + fmt(selected);
+        $('fields').replaceChildren();
+
+        namesAt(key(selected)).forEach(function (name, i) {
+          var label = document.createElement('label');
+          var input = document.createElement('input');
+
+          label.textContent = 'Övning ' + (i + 1);
+          input.type = 'text';
+          input.maxLength = 100;
+          input.value = name;
+
+          label.appendChild(input);
+          $('fields').appendChild(label);
+        });
+
+        $('editor').hidden = false;
+      });
+
+      $('cancel').addEventListener('click', function () {
+        $('editor').hidden = true;
+      });
+
+      $('save').addEventListener('click', function () {
+        var inputs = $('fields').querySelectorAll('input');
+        var names = Array.prototype.map.call(inputs, function (x) {
+          return x.value.trim();
+        });
+
+        if (names.length !== 4 || names.some(function (x) { return !x; })) {
+          $('status').textContent = 'Alla fyra övningar måste ha ett namn.';
+          return;
+        }
+
+        data.changes[key(selected)] = names;
+        persist();
+        $('editor').hidden = true;
+        $('status').textContent = 'Sparat från ' + fmt(selected) + '. Tidigare dagar är oförändrade.';
+        render();
+      });
+
+      $('knee').addEventListener('change', function () {
+        var k = key(selected);
+        if (this.value) {
+          data.knee[k] = this.value;
+        } else {
+          delete data.knee[k];
+        }
+        persist();
+      });
+
+      $('export').addEventListener('click', function () {
+        var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+
+        a.href = url;
+        a.download = 'traningskalender-backup.json';
+        a.click();
+
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 3000);
+      });
+
+      $('import').addEventListener('change', function (e) {
+        var file = e.target.files[0];
+        if (!file) return;
+
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var d = JSON.parse(reader.result);
+            if (!d || typeof d.changes !== 'object' || typeof d.checks !== 'object' || Array.isArray(d.changes) || Array.isArray(d.checks)) {
+              throw Error();
+            }
+            if (confirm('Ersätta befintliga uppgifter med säkerhetskopian?')) {
+              data = d;
+              if (!data.knee) data.knee = {};
+              persist();
+              render();
+              $('status').textContent = 'Säkerhetskopian återställd.';
+            }
+          } catch (err) {
+            $('status').textContent = 'Filen är inte en giltig säkerhetskopia.';
+          }
+        };
+
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
